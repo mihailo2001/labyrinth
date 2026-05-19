@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Labyrinth</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <h1>Labyrinth</h1>
+
+  <div id="layout">
+    <!-- Board (10×10 grid built by buildBoardDOM) -->
+    <div id="board-wrapper"></div>
+
+    <!-- Side panel -->
+    <div id="info-panel">
+      <div id="turn-box">
+        <span class="label">Current player</span>
+        <span id="current-player-name"></span>
+        <span id="phase-label"></span>
+      </div>
+
+      <div id="scoreboard">
+        <span class="label">Apples collected</span>
+        <div class="score-row" id="score-row-red">
+          <div class="score-dot color-red"></div>
+          <span class="score-name">Red</span>
+          <span class="score-val" id="score-red">0 / 4</span>
+        </div>
+        <div class="score-row" id="score-row-blue">
+          <div class="score-dot color-blue"></div>
+          <span class="score-name">Blue</span>
+          <span class="score-val" id="score-blue">0 / 4</span>
+        </div>
+        <div class="score-row" id="score-row-green">
+          <div class="score-dot color-green"></div>
+          <span class="score-name">Green</span>
+          <span class="score-val" id="score-green">0 / 4</span>
+        </div>
+        <div class="score-row" id="score-row-yellow">
+          <div class="score-dot color-yellow"></div>
+          <span class="score-name">Yellow</span>
+          <span class="score-val" id="score-yellow">0 / 4</span>
+        </div>
+      </div>
+
+      <div id="enemy-panel">
+        <span class="label">Enemies</span>
+
+        <div class="enemy-row" id="enemy-row-minotaur">
+          <div class="enemy-icon" id="enemy-icon-minotaur"></div>
+          <div class="enemy-info">
+            <span class="enemy-name">Minotaur</span>
+            <span class="enemy-desc">Slides through open passages. Eliminates every player in its path.</span>
+          </div>
+          <button class="btn-enemy-toggle" id="btn-toggle-minotaur">Remove</button>
+        </div>
+
+        <div class="enemy-row" id="enemy-row-harpy">
+          <div class="enemy-icon" id="enemy-icon-harpy"></div>
+          <div class="enemy-info">
+            <span class="enemy-name">Harpy</span>
+            <span class="enemy-desc">Ignores walls, 2 tiles/turn. Triggered when a player enters an adjacent tile.</span>
+          </div>
+          <button class="btn-enemy-toggle" id="btn-toggle-harpy">Remove</button>
+        </div>
+
+        <div class="enemy-row enemy-inactive" id="enemy-row-medusa">
+          <div class="enemy-icon" id="enemy-icon-medusa"></div>
+          <div class="enemy-info">
+            <span class="enemy-name">Medusa</span>
+            <span class="enemy-desc">Stationary gaze bounces off L-tiles. Petrified players skip their turn. Kill her from behind.</span>
+          </div>
+          <button class="btn-enemy-toggle enemy-btn-add" id="btn-toggle-medusa">Add</button>
+        </div>
+
+        <div class="enemy-row enemy-inactive" id="enemy-row-lamia">
+          <div class="enemy-icon" id="enemy-icon-lamia"></div>
+          <div class="enemy-info">
+            <span class="enemy-name">Lamia</span>
+            <span class="enemy-desc">Hunts the richest player. Steals one apple and scatters it. Sleeps if all have 0.</span>
+          </div>
+          <button class="btn-enemy-toggle enemy-btn-add" id="btn-toggle-lamia">Add</button>
+        </div>
+      </div>
+
+      <div id="winner-banner"></div>
+      <button id="btn-restart">New game</button>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="js/tiles.js"></script>
+  <script src="js/board.js"></script>
+  <script src="js/push.js"></script>
+  <script src="js/players.js"></script>
+  <script src="js/minotaur.js"></script>
+  <script src="js/harpy.js"></script>
+  <script src="js/medusa.js"></script>
+  <script src="js/lamia.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+
+</body>
+</html>
