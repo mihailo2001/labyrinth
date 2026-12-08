@@ -4,7 +4,7 @@
 // If all alive players have 0 apples, Lamia sleeps for the turn.
 
 function findLamiaTarget() {
-  const alive = getAlivePlayers();
+  const alive = getPlayerIds();
   if (alive.length === 0) return null;
 
   let maxScore = 0;
@@ -43,7 +43,7 @@ function lamiaNextStep(targetR, targetC) {
     for (const { dir, dr, dc } of MOVE_DIRS) {
       const nr = r + dr;
       const nc = c + dc;
-      if (!isInBounds(nr, nc)) continue;
+      if (!enemyCanEnter(nr, nc)) continue;
       const key = `${nr},${nc}`;
       if (visited.has(key)) continue;
       if (!passable(getTile(r, c), getTile(nr, nc), dir)) continue;
@@ -56,45 +56,44 @@ function lamiaNextStep(targetR, targetC) {
   return null;
 }
 
-function stealFromPlayer(playerId) {
-  if (getCollectedCount(playerId) <= 0) return;
-  decrementCollected(playerId);
+// After a theft Lamia rests for one full round, so she can't drain the same
+// player every turn while sharing their tile.
+let lamiaRestTurns = 0;
 
-  // Place the stolen apple on a random empty movable tile
-  const candidates = [];
-  for (let r = 0; r < BOARD_SIZE; r++) {
-    for (let c = 0; c < BOARD_SIZE; c++) {
-      if (!isFixed(r, c) && getTile(r, c).item === null) candidates.push([r, c]);
-    }
-  }
-  if (candidates.length > 0) {
-    const [r, c] = candidates[Math.floor(Math.random() * candidates.length)];
-    getTile(r, c).item = { type: 'apple', color: playerId };
-  }
+// Returns the [r, c] where the stolen apple landed (or null if none was taken).
+function stealFromPlayer(playerId) {
+  const dropped = dropApple(playerId);
+  if (dropped) lamiaRestTurns = PLAYER_ORDER.length;
+  return dropped;
 }
 
+// Returns { path, victim, droppedAt } describing the turn, or null if she idled.
 function moveLamia() {
-  if (!isLamiaActive()) return;
+  if (!isLamiaActive()) return null;
+  if (lamiaRestTurns > 0) { lamiaRestTurns--; return null; }
 
   const targetId = findLamiaTarget();
-  if (!targetId) return; // sleeping — all players at 0
+  if (!targetId) return null; // sleeping — all players at 0
 
   const targetPos = getPlayerPos(targetId);
-  if (!targetPos) return;
+  if (!targetPos) return null;
   const [tr, tc] = targetPos;
 
   const [lr, lc] = getLamiaPos();
-  if (lr === tr && lc === tc) {
-    stealFromPlayer(targetId);
-    return;
+  const path = [];
+  if (lr !== tr || lc !== tc) {
+    const step = lamiaNextStep(tr, tc);
+    if (!step) return null;
+    setLamiaPos(step);
+    path.push(step);
   }
 
-  const step = lamiaNextStep(tr, tc);
-  if (!step) return;
-  setLamiaPos(step);
-
   const [nr, nc] = getLamiaPos();
-  if (nr === tr && nc === tc) stealFromPlayer(targetId);
+  if (nr === tr && nc === tc) {
+    const droppedAt = stealFromPlayer(targetId);
+    if (droppedAt) return { path, victim: targetId, droppedAt };
+  }
+  return { path, victim: null, droppedAt: null };
 }
 
 // Place Lamia on the movable tile that maximises min-Manhattan-distance
@@ -128,4 +127,9 @@ function initLamia() {
   }
 
   setLamiaPos(bestPos);
+  lamiaRestTurns = 0;
 }
+
+function isLamiaResting() { return lamiaRestTurns > 0; }
+function getLamiaRest()   { return lamiaRestTurns; }
+function setLamiaRest(n)  { lamiaRestTurns = n; }

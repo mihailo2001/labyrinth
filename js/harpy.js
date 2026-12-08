@@ -37,7 +37,7 @@ function isAdjacentToHarpy(r, c) {
 //   2. Takes up to 2 steps toward that player
 //   3. Each step: moves to the adjacent cell (N/E/S/W) that minimises distance
 //      — walls are IGNORED; the Harpy flies freely
-//   4. Eliminates any player on a tile it enters (start tile excluded)
+//   4. Catches any player on a tile it enters (start tile excluded)
 
 // One greedy step ignoring walls: returns the adjacent [row,col] that brings
 // the Harpy closest to [targetR, targetC], or null if already at target.
@@ -60,20 +60,19 @@ function harpyStep(r, c, targetR, targetC) {
     const { dr, dc } = MOVE_DIRS.find(d => d.dir === dir);
     const nr = r + dr;
     const nc = c + dc;
-    if (isInBounds(nr, nc)) return [nr, nc];
+    if (enemyCanEnter(nr, nc)) return [nr, nc];
   }
-  return null; // already on target or completely at board edge (not possible for 8x8 interior)
+  return null; // already on target, or the only way closer is into a home sanctuary
 }
 
+// Returns { path, caught } describing the flight, or null if it stayed put.
 function moveHarpy() {
-  if (getAlivePlayers().length === 0) return;
-
   const [hr0, hc0] = getHarpyPos();
   const targetId   = findNearestPlayerFrom(hr0, hc0);
-  if (!targetId) return;
+  if (!targetId) return null;
 
   const targetPos = getPlayerPos(targetId);
-  if (!targetPos) return;
+  if (!targetPos) return null;
 
   const [tr, tc] = targetPos;
   const visited  = [];
@@ -89,12 +88,12 @@ function moveHarpy() {
 
   setHarpyPos([hr, hc]);
 
-  const toEliminate = [];
+  const caught = [];
   for (const [r, c] of visited) {
-    for (const id of getAlivePlayers()) {
+    for (const id of getPlayerIds()) {
       const pos = getPlayerPos(id);
-      if (pos && pos[0] === r && pos[1] === c) toEliminate.push(id);
+      if (pos && pos[0] === r && pos[1] === c) caught.push(id);
     }
   }
-  for (const id of toEliminate) eliminatePlayer(id);
+  return { path: visited, caught };
 }

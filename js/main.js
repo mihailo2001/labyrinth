@@ -1,4 +1,5 @@
 $(function () {
-  startGame();
+  bindEvents();
   initEnemyPanel();
+  startGame();
 });

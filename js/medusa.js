@@ -19,7 +19,7 @@ function computeMedusaFacing() {
   }
 
   const playerCells = new Set();
-  for (const id of getAlivePlayers()) {
+  for (const id of getPlayerIds()) {
     const pos = getPlayerPos(id);
     if (pos) playerCells.add(`${pos[0]},${pos[1]}`);
   }
@@ -117,7 +117,7 @@ function updateMedusa() {
 
   const gazeSet = new Set(computeGaze().map(([r, c]) => `${r},${c}`));
 
-  for (const id of getAlivePlayers()) {
+  for (const id of getPlayerIds()) {
     const pos = getPlayerPos(id);
     setPetrified(id, pos ? gazeSet.has(`${pos[0]},${pos[1]}`) : false);
   }
@@ -131,7 +131,7 @@ function getGazeTiles() {
 
 // Call after a player moves onto Medusa's tile.
 // prevPos: [r,c] where the player started this turn.
-// Returns 'killed_medusa' | 'eliminated' | null (didn't land on Medusa).
+// Returns 'killed_medusa' | 'caught' | null (didn't land on Medusa).
 function checkMedusaCollision(playerId, prevPos, newPos) {
   if (!isMedusaActive()) return null;
   const [mr, mc] = getMedusaPos();
@@ -145,7 +145,7 @@ function checkMedusaCollision(playerId, prevPos, newPos) {
   if (prevPos[0] === behindR && prevPos[1] === behindC) {
     return 'killed_medusa'; // player crept up from blind spot
   }
-  return 'eliminated'; // walked into her gaze at point-blank
+  return 'caught'; // walked into her gaze at point-blank
 }
 
 // Place Medusa as far from player homes, Minotaur, and Harpy as possible.

@@ -4,89 +4,218 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Labyrinth</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-  <h1>Labyrinth</h1>
+  <!-- Shared SVG paint servers used by every tile drawing -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="lab-stone" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0"   stop-color="#c9935f"/>
+        <stop offset=".55" stop-color="#a8703f"/>
+        <stop offset="1"   stop-color="#8a5a32"/>
+      </linearGradient>
+      <linearGradient id="lab-stone-fixed" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0"   stop-color="#9b6a45"/>
+        <stop offset=".55" stop-color="#7d5233"/>
+        <stop offset="1"   stop-color="#5f3d25"/>
+      </linearGradient>
+      <linearGradient id="lab-marble" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0"   stop-color="#fbf6ea"/>
+        <stop offset=".5"  stop-color="#efe5cf"/>
+        <stop offset="1"   stop-color="#e2d4b6"/>
+      </linearGradient>
+      <radialGradient id="lab-bronze" cx=".35" cy=".35" r=".7">
+        <stop offset="0" stop-color="#ffe2a0"/>
+        <stop offset=".5" stop-color="#c8913a"/>
+        <stop offset="1" stop-color="#6e4515"/>
+      </radialGradient>
+      <!-- Enemy paint -->
+      <linearGradient id="en-horn" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#8a7350"/><stop offset=".45" stop-color="#d9c49a"/><stop offset="1" stop-color="#fff8e6"/>
+      </linearGradient>
+      <radialGradient id="en-bull" cx=".42" cy=".3" r=".8">
+        <stop offset="0" stop-color="#b8743e"/><stop offset=".55" stop-color="#7a4220"/><stop offset="1" stop-color="#3e1f0b"/>
+      </radialGradient>
+      <linearGradient id="en-snout" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#e8b48a"/><stop offset="1" stop-color="#a5643f"/>
+      </linearGradient>
+      <linearGradient id="en-wing" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#b07cf0"/><stop offset=".5" stop-color="#6a34b8"/><stop offset="1" stop-color="#341168"/>
+      </linearGradient>
+      <radialGradient id="en-harpy-face" cx=".45" cy=".35" r=".75">
+        <stop offset="0" stop-color="#fff3fb"/><stop offset="1" stop-color="#d4b2e6"/>
+      </radialGradient>
+      <radialGradient id="en-medusa-skin" cx=".42" cy=".32" r=".8">
+        <stop offset="0" stop-color="#c8f5b8"/><stop offset=".55" stop-color="#6cbc72"/><stop offset="1" stop-color="#2d7342"/>
+      </radialGradient>
+      <linearGradient id="en-scale" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#5ad8d0"/><stop offset="1" stop-color="#16707e"/>
+      </linearGradient>
+      <radialGradient id="en-lamia-skin" cx=".42" cy=".35" r=".75">
+        <stop offset="0" stop-color="#e6fff5"/><stop offset="1" stop-color="#9fd8c6"/>
+      </radialGradient>
+      <linearGradient id="en-gold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff0a0"/><stop offset=".5" stop-color="#e0a838"/><stop offset="1" stop-color="#8a5a10"/>
+      </linearGradient>
+      <!-- 2.5D: the wall's front face shows as a hard band along the floor's far edge -->
+      <filter id="lab-inset-tall" x="-20%" y="-20%" width="140%" height="140%">
+        <feFlood flood-color="#6b3c1a" flood-opacity=".95"/>
+        <feComposite in2="SourceAlpha" operator="out"/>
+        <feOffset dx="0" dy="9"/>
+        <feGaussianBlur stdDeviation=".4"/>
+        <feComposite in2="SourceAlpha" operator="in" result="face"/>
+        <feFlood flood-color="#2a1608" flood-opacity=".45"/>
+        <feComposite in2="SourceAlpha" operator="out"/>
+        <feOffset dx="2" dy="12"/>
+        <feGaussianBlur stdDeviation="2.5"/>
+        <feComposite in2="SourceAlpha" operator="in" result="shade"/>
+        <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="face"/></feMerge>
+      </filter>
+      <!-- Inner shadow: walls cast a soft shadow onto the corridor floor -->
+      <filter id="lab-inset" x="-20%" y="-20%" width="140%" height="140%">
+        <feFlood flood-color="#3b2210" flood-opacity=".6"/>
+        <feComposite in2="SourceAlpha" operator="out"/>
+        <feOffset dx="2.5" dy="3.5"/>
+        <feGaussianBlur stdDeviation="2.2"/>
+        <feComposite in2="SourceAlpha" operator="in" result="shadow"/>
+        <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shadow"/></feMerge>
+      </filter>
+    </defs>
+  </svg>
+
+  <header>
+    <h1>Labyrinth</h1>
+    <p class="subtitle">Gather four apples. Beware what lurks in the halls.</p>
+  </header>
 
   <div id="layout">
-    <!-- Board (10×10 grid built by buildBoardDOM) -->
-    <div id="board-wrapper"></div>
+    <div id="board-column">
+      <!-- Turn HUD: who plays, what to do, and the spare tile to insert -->
+      <div id="hud">
+        <div id="turn-box">
+          <span class="turn-dot"></span>
+          <div class="turn-text">
+            <span id="current-player-name"></span>
+            <span id="phase-label"></span>
+          </div>
+        </div>
+        <div id="spare-box" title="The spare tile. Rotate it (Q / E), then click an arrow to push it in.">
+          <button class="btn-rot" id="btn-rot-left"  title="Rotate left (Q)">⟲</button>
+          <div class="spare-col">
+            <div id="spare-preview"></div>
+            <div id="rot-hints"></div>
+          </div>
+          <button class="btn-rot" id="btn-rot-right" title="Rotate right (E)">⟳</button>
+        </div>
+      </div>
+
+      <!-- Board: 9×9 tiles + ring of push arrows, built by buildBoardDOM -->
+      <div id="board-stage">
+        <div id="board-frame">
+          <div id="board-wrapper"></div>
+        </div>
+        <div id="winner-overlay">
+          <div class="winner-card">
+            <span class="label">Victory</span>
+            <h2 id="winner-title"></h2>
+            <button id="btn-restart-overlay">Play again</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="legend" class="hints-only">
+        <span><i class="lg lg-apple"></i>push opens your apple</span>
+        <span><i class="lg lg-caught"></i>caught</span>
+        <span><i class="lg lg-stone"></i>petrified</span>
+        <span><i class="lg lg-robbed"></i>robbed</span>
+        <span><i class="lg lg-win"></i>winning move</span>
+        <span class="legend-note">Hover an arrow to see the board after the push · click to skip animations</span>
+      </div>
+    </div>
 
     <!-- Side panel -->
     <div id="info-panel">
-      <div id="turn-box">
-        <span class="label">Current player</span>
-        <span id="current-player-name"></span>
-        <span id="phase-label"></span>
+      <div id="settings" class="panel">
+        <span class="label">Settings</span>
+        <div class="set-row"><span>Board</span><button class="set-btn" id="set-view" title="Flat or 2.5D board"></button></div>
+        <div class="set-row"><span>Hints</span><button class="set-btn" id="set-hints" title="Push hints, reach preview and danger marks"></button></div>
+        <div class="set-row"><span>Speed</span><button class="set-btn" id="set-speed" title="Animation speed (click during an animation to skip it)"></button></div>
       </div>
-
-      <div id="scoreboard">
+      <div id="scoreboard" class="panel">
         <span class="label">Apples collected</span>
         <div class="score-row" id="score-row-red">
-          <div class="score-dot color-red"></div>
+          <div class="score-dot bg-red"></div>
           <span class="score-name">Red</span>
-          <span class="score-val" id="score-red">0 / 4</span>
+          <span class="score-val" id="score-red"></span>
         </div>
         <div class="score-row" id="score-row-blue">
-          <div class="score-dot color-blue"></div>
+          <div class="score-dot bg-blue"></div>
           <span class="score-name">Blue</span>
-          <span class="score-val" id="score-blue">0 / 4</span>
+          <span class="score-val" id="score-blue"></span>
         </div>
         <div class="score-row" id="score-row-green">
-          <div class="score-dot color-green"></div>
+          <div class="score-dot bg-green"></div>
           <span class="score-name">Green</span>
-          <span class="score-val" id="score-green">0 / 4</span>
+          <span class="score-val" id="score-green"></span>
         </div>
         <div class="score-row" id="score-row-yellow">
-          <div class="score-dot color-yellow"></div>
+          <div class="score-dot bg-yellow"></div>
           <span class="score-name">Yellow</span>
-          <span class="score-val" id="score-yellow">0 / 4</span>
+          <span class="score-val" id="score-yellow"></span>
         </div>
       </div>
 
-      <div id="enemy-panel">
-        <span class="label">Enemies</span>
+      <div id="log-box" class="panel">
+        <span class="label">Chronicle</span>
+        <ul id="log-list"></ul>
+      </div>
 
-        <div class="enemy-row" id="enemy-row-minotaur">
+      <div id="enemy-panel" class="panel">
+        <span class="label">Enemies <span class="label-note setup-only">(choose before the first push)</span></span>
+        <span class="enemy-rule">Caught? You drop an apple back into the maze and wake up at home. Home tiles are safe.</span>
+
+        <div class="enemy-row" id="enemy-row-minotaur" title="Charges down open corridors, catching every player in its path. Its tile blocks your way.">
           <div class="enemy-icon" id="enemy-icon-minotaur"></div>
           <div class="enemy-info">
             <span class="enemy-name">Minotaur</span>
-            <span class="enemy-desc">Slides through open passages. Eliminates every player in its path.</span>
+            <span class="enemy-desc">Charges down open corridors, catching every player in its path. Its tile blocks your way.</span>
           </div>
           <button class="btn-enemy-toggle" id="btn-toggle-minotaur">Remove</button>
         </div>
 
-        <div class="enemy-row" id="enemy-row-harpy">
+        <div class="enemy-row" id="enemy-row-harpy" title="Flies over walls, 2 tiles a turn — but only wakes when you end next to her. Her tile blocks your way.">
           <div class="enemy-icon" id="enemy-icon-harpy"></div>
           <div class="enemy-info">
             <span class="enemy-name">Harpy</span>
-            <span class="enemy-desc">Ignores walls, 2 tiles/turn. Triggered when a player enters an adjacent tile.</span>
+            <span class="enemy-desc">Flies over walls, 2 tiles a turn — but only wakes when you end next to her. Her tile blocks your way.</span>
           </div>
           <button class="btn-enemy-toggle" id="btn-toggle-harpy">Remove</button>
         </div>
 
-        <div class="enemy-row enemy-inactive" id="enemy-row-medusa">
+        <div class="enemy-row enemy-inactive" id="enemy-row-medusa" title="Her gaze bounces off the mirrors on L-tiles. Petrified players skip a turn. Strike her from behind.">
           <div class="enemy-icon" id="enemy-icon-medusa"></div>
           <div class="enemy-info">
             <span class="enemy-name">Medusa</span>
-            <span class="enemy-desc">Stationary gaze bounces off L-tiles. Petrified players skip their turn. Kill her from behind.</span>
+            <span class="enemy-desc">Her gaze bounces off the mirrors on L-tiles. Petrified players skip a turn. Strike her from behind.</span>
           </div>
           <button class="btn-enemy-toggle enemy-btn-add" id="btn-toggle-medusa">Add</button>
         </div>
 
-        <div class="enemy-row enemy-inactive" id="enemy-row-lamia">
+        <div class="enemy-row enemy-inactive" id="enemy-row-lamia" title="Hunts the leader, steals an apple and hides it, then rests a round. Sleeps while nobody has apples.">
           <div class="enemy-icon" id="enemy-icon-lamia"></div>
           <div class="enemy-info">
             <span class="enemy-name">Lamia</span>
-            <span class="enemy-desc">Hunts the richest player. Steals one apple and scatters it. Sleeps if all have 0.</span>
+            <span class="enemy-desc">Hunts the leader, steals an apple and hides it, then rests a round. Sleeps while nobody has apples.</span>
           </div>
           <button class="btn-enemy-toggle enemy-btn-add" id="btn-toggle-lamia">Add</button>
         </div>
       </div>
 
-      <div id="winner-banner"></div>
       <button id="btn-restart">New game</button>
     </div>
   </div>
@@ -100,6 +229,7 @@
   <script src="js/harpy.js"></script>
   <script src="js/medusa.js"></script>
   <script src="js/lamia.js"></script>
+  <script src="js/preview.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>

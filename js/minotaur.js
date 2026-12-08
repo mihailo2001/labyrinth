@@ -3,7 +3,7 @@
 //   1. Finds the nearest alive player (Manhattan distance)
 //   2. Tries all 4 directions; picks the one whose slide endpoint is closest to target
 //   3. Slides in that direction until hitting a wall (same wall rules as player BFS)
-//   4. Eliminates every player on the tiles it passes through (start tile excluded)
+//   4. Catches every player on the tiles it passes through (start tile excluded)
 
 // Simulate a straight slide from (r,c) in dir; returns final [row, col]
 function simulateSlide(r, c, dir) {
@@ -12,7 +12,7 @@ function simulateSlide(r, c, dir) {
   while (true) {
     const nr = cr + dr;
     const nc = cc + dc;
-    if (!isInBounds(nr, nc)) break;
+    if (!enemyCanEnter(nr, nc)) break;
     if (!passable(getTile(cr, cc), getTile(nr, nc), dir)) break;
     cr = nr; cc = nc;
   }
@@ -27,7 +27,7 @@ function slidePath(r, c, dir) {
   while (true) {
     const nr = cr + dr;
     const nc = cc + dc;
-    if (!isInBounds(nr, nc)) break;
+    if (!enemyCanEnter(nr, nc)) break;
     if (!passable(getTile(cr, cc), getTile(nr, nc), dir)) break;
     cr = nr; cc = nc;
     path.push([cr, cc]);
@@ -52,31 +52,29 @@ function chooseMoveDir(targetRow, targetCol) {
 }
 
 // Main entry point — called by game.js after every player move
+// Returns { path, caught } describing the move, or null if it stayed put.
 function moveMinotaur() {
-  if (getAlivePlayers().length === 0) return;
-
   const [mr, mc] = getMinotaurPos();
   const targetId = findNearestPlayerFrom(mr, mc);
-  if (!targetId) return;
+  if (!targetId) return null;
 
   const targetPos = getPlayerPos(targetId);
-  if (!targetPos) return;
+  if (!targetPos) return null;
 
   const dir = chooseMoveDir(targetPos[0], targetPos[1]);
-  if (!dir) return;
+  if (!dir) return null;
 
   const path = slidePath(mr, mc, dir);
-  if (path.length === 0) return;
+  if (path.length === 0) return null;
 
   setMinotaurPos(path[path.length - 1]);
 
-  // Collect eliminations first, then execute (avoid mutating set mid-iteration)
-  const toEliminate = [];
+  const caught = [];
   for (const [r, c] of path) {
-    for (const id of getAlivePlayers()) {
+    for (const id of getPlayerIds()) {
       const pos = getPlayerPos(id);
-      if (pos && pos[0] === r && pos[1] === c) toEliminate.push(id);
+      if (pos && pos[0] === r && pos[1] === c) caught.push(id);
     }
   }
-  for (const id of toEliminate) eliminatePlayer(id);
+  return { path, caught };
 }

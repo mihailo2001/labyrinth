@@ -2,7 +2,8 @@
 // 9x9 grid. Fixed tiles sit at every (even-row, even-col) intersection —
 // their row AND column are never pushed, so they can never leave the board.
 // Pushable rows: 1, 3, 5, 7  |  Pushable cols: 1, 3, 5, 7
-// Movable tile slots: 81 − 25 fixed = 56 on-board + 1 spare = 57 total.
+// Movable tiles: 81 − 25 fixed = 56 on the board + 1 spare = 57.
+// A push inserts the spare at one end; the tile pushed out becomes the new spare.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const BOARD_SIZE    = 9;
@@ -63,12 +64,13 @@ let harpyActive      = true;
 let medusaActive     = false;
 let lamiaActive      = false;
 let petrifiedPlayers = new Set();
+let spareTile        = null; // the tile held off-board, inserted by the next push
 
 // ─── Initialisation ───────────────────────────────────────────────────────────
 function initBoard() {
-  // Build pool of 56 movable tiles (exact fit for the board)
+  // Build pool of 57 movable tiles: 56 for the board + 1 spare
   const pool = [];
-  const movableComposition = { STRAIGHT: 20, CORNER: 25, T: 11 };
+  const movableComposition = { STRAIGHT: 20, CORNER: 25, T: 12 };
   for (const [shape, count] of Object.entries(movableComposition)) {
     for (let i = 0; i < count; i++) {
       pool.push(createTile(shape, Math.floor(Math.random() * 4)));
@@ -94,6 +96,9 @@ function initBoard() {
       }
     }
   }
+
+  spareTile = pool[poolIdx++];
+  spareTile.fixed = false;
 
   // Fix positions before apple placement so they're excluded from candidates
   minotaurPos = [Math.floor(BOARD_SIZE / 2) - 1, Math.floor(BOARD_SIZE / 2) - 1]; // [3,3]
@@ -137,9 +142,12 @@ function placeApples() {
 // ─── Accessors ────────────────────────────────────────────────────────────────
 function getTile(row, col)        { return board[row][col]; }
 function isInBounds(row, col)     { return row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE; }
+// Home tiles are sanctuaries: no enemy may enter one, so a caught player can
+// always respawn there safely. (Homes sit in corners, which pushes never move.)
+function isHomeTile(row, col)     { return PLAYER_DEFS.some(p => p.homePos[0] === row && p.homePos[1] === col); }
+function enemyCanEnter(row, col)  { return isInBounds(row, col) && !isHomeTile(row, col); }
 function getPlayerPos(id)         { return playerPositions[id]; }
 function setPlayerPos(id, pos)    { playerPositions[id] = pos; }
-function removePlayerPos(id)      { delete playerPositions[id]; }
 function getAllPlayerPositions()   { return playerPositions; }
 function getMinotaurPos()         { return minotaurPos; }
 function setMinotaurPos(pos)      { minotaurPos = pos; }
@@ -163,3 +171,12 @@ function isPetrified(id)           { return petrifiedPlayers.has(id); }
 function setPetrified(id, v)       { v ? petrifiedPlayers.add(id) : petrifiedPlayers.delete(id); }
 function clearPetrified()          { petrifiedPlayers.clear(); }
 function getPetrifiedPlayers()     { return [...petrifiedPlayers]; }
+function getSpareTile()            { return spareTile; }
+function allTiles()                { return [...board.flat(), spareTile]; }
+function setSpareTile(t)           { spareTile = t; }
+
+// Rotate the spare tile 90° (times = +1 clockwise, -1 counter-clockwise)
+function rotateSpare(times) {
+  spareTile.rotation  = (((spareTile.rotation + times) % 4) + 4) % 4;
+  spareTile.openSides = rotateMask(TILE_BASE[spareTile.shape], spareTile.rotation);
+}
