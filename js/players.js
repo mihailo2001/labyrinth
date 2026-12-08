@@ -140,7 +140,7 @@ function dropApple(playerId) {
     }
   }
   // 56 movable tiles, at most 16 apples: there is always room
-  const [r, c] = candidates[Math.floor(Math.random() * candidates.length)];
+  const [r, c] = candidates[Math.floor(rng() * candidates.length)];
   getTile(r, c).item = { type: 'apple', color: playerId };
   return [r, c];
 }
@@ -158,7 +158,7 @@ function knockOut(playerId) {
   return dropped;
 }
 
-function getPlayerIds() { return PLAYER_DEFS.map(p => p.id); }
+function getPlayerIds() { return activePlayerIds; }
 
 // Nearest player from an arbitrary board position (used by enemy AIs)
 function findNearestPlayerFrom(row, col) {

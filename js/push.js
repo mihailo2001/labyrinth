@@ -34,16 +34,18 @@ function isReversePush(type, index, dir) {
 }
 
 // Returns true if this push is legal for currentPlayerId.
-// Rule: another player standing on the exit tile makes the push illegal.
-// The current player standing on the exit tile is allowed — they wrap to entry.
+// Rule: nobody may be pushed off the board, so a push is illegal while any
+// player (the one pushing included) stands on the tile that would fall off.
+// Players never wrap to the far side; with at most 4 players and 16 arrows
+// there is always a legal push left.
 function canPush(type, index, dir, currentPlayerId) {
   if (type === 'row' && !PUSHABLE_ROWS.includes(index)) return false;
   if (type === 'col' && !PUSHABLE_COLS.includes(index)) return false;
   if (isReversePush(type, index, dir)) return false;
 
   const [er, ec] = getExitPos(type, index, dir);
-  for (const [id, pos] of Object.entries(getAllPlayerPositions())) {
-    if (id !== currentPlayerId && pos[0] === er && pos[1] === ec) return false;
+  for (const pos of Object.values(getAllPlayerPositions())) {
+    if (pos[0] === er && pos[1] === ec) return false;
   }
   return true;
 }
@@ -51,7 +53,8 @@ function canPush(type, index, dir, currentPlayerId) {
 // ─── Execution ────────────────────────────────────────────────────────────────
 
 // New position of a piece at `pos` after the given push. Pieces off the pushed
-// line stay put; a piece on the exit tile wraps around to the entry tile.
+// line stay put; a piece on the exit tile wraps around to the entry tile
+// (only enemies can be there: canPush keeps players off it).
 function shiftWithPush(pos, type, index, dir) {
   let [r, c] = pos;
   if (type === 'row' && r === index) {

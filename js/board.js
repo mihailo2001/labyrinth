@@ -52,6 +52,12 @@ const PLAYER_DEFS = [
 ];
 
 // ─── Board state ──────────────────────────────────────────────────────────────
+// Colours taking part in this game (2–4); the others' homes stay empty
+let activePlayerIds = PLAYER_DEFS.map(p => p.id);
+function setActivePlayers(ids) {
+  activePlayerIds = PLAYER_DEFS.map(p => p.id).filter(id => ids.includes(id));
+}
+
 let board           = [];   // board[row][col] = tile object
 let playerPositions = {};   // { red:[r,c], blue:[r,c], green:[r,c], yellow:[r,c] }
 let minotaurPos      = [3, 3];
@@ -73,7 +79,7 @@ function initBoard() {
   const movableComposition = { STRAIGHT: 20, CORNER: 25, T: 12 };
   for (const [shape, count] of Object.entries(movableComposition)) {
     for (let i = 0; i < count; i++) {
-      pool.push(createTile(shape, Math.floor(Math.random() * 4)));
+      pool.push(createTile(shape, Math.floor(rng() * 4)));
     }
   }
   shuffleArray(pool);
@@ -109,6 +115,7 @@ function initBoard() {
   // Place players on their home tiles
   playerPositions = {};
   for (const p of PLAYER_DEFS) {
+    if (!activePlayerIds.includes(p.id)) continue;
     playerPositions[p.id] = [...p.homePos];
   }
 }
@@ -131,7 +138,7 @@ function placeApples() {
   shuffleArray(candidates);
 
   let idx = 0;
-  for (const { id: color } of PLAYER_DEFS) {
+  for (const color of activePlayerIds) {
     for (let i = 0; i < 4; i++) {
       const [r, c] = candidates[idx++];
       board[r][c].item = { type: 'apple', color };

@@ -33,7 +33,14 @@ function saveSettings() {
 }
 
 const speedFactor = () => (settings.speed === 'fast' ? 0.5 : 1);
-const dur = ms => (hurrying ? 0 : Math.round(ms * speedFactor()));
+const dur = ms => (hurrying || instantMode ? 0 : Math.round(ms * speedFactor()));
+
+// Fast-forward (catching up with an online game): no animations at all
+let instantMode = false;
+function setInstantMode(v) {
+  instantMode = v;
+  document.body.classList.toggle('instant', v);
+}
 
 // Every animation pause goes through wait(), so a click can cut them all short.
 let hurrying = false;
@@ -721,19 +728,34 @@ async function animatePush(type, index, dir) {
 
 // ─── Info panel ───────────────────────────────────────────────────────────────
 
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+// A player's display name: their chosen name online, else the colour
+function playerLabel(id) {
+  const n = typeof gameConfig !== 'undefined' && gameConfig && gameConfig.names && gameConfig.names[id];
+  return n ? String(n) : cap(id);
+}
+
 function renderInfo(currentPlayerId, phase) {
+  const mine = isMyTurn();
   $('#current-player-name')
-    .text(cap(currentPlayerId))
+    .text(playerLabel(currentPlayerId) +
+      (!Net.isOnline() || !mine ? '' : Net.ownsSeat(currentPlayerId) ? ' (you)' : ' (away · you play)'))
     .attr('class', `player-name text-${currentPlayerId}`);
   document.body.dataset.turn = currentPlayerId; // tints the frame, lights your apples
+  document.body.classList.toggle('not-my-turn', !mine && !gameOver);
 
   $('#phase-label').text(
     gameOver                 ? 'Victory! Start a new game to play again'
+    : !mine                  ? (phase === 'push' ? 'is choosing where to push…' : 'is choosing where to go…')
     : phase === 'push'       ? 'Rotate the spare, then push it in'
     :                          'Move your piece (or click it to stay)'
   );
 
   for (const p of PLAYER_DEFS) {
+    if (!getPlayerIds().includes(p.id)) continue;
     const count = getCollectedCount(p.id);
     $(`#score-${p.id}`).html(
       Array.from({ length: APPLES_TO_WIN }, (_, i) =>
@@ -744,15 +766,28 @@ function renderInfo(currentPlayerId, phase) {
       .toggleClass('score-current', p.id === currentPlayerId);
   }
 
-  const canRotate = phase === 'push' && !isBusy() && !gameOver;
+  const canRotate = phase === 'push' && !isBusy() && !gameOver && mine;
   $('#btn-rot-left, #btn-rot-right').prop('disabled', !canRotate);
 }
 
 // ─── Event log ────────────────────────────────────────────────────────────────
 
 function nameTag(id) {
-  const label = ENEMY_NAMES[id] || cap(id);
+  const label = ENEMY_NAMES[id] || escapeHtml(playerLabel(id));
   return `<span class="log-name text-${id}">${label}</span>`;
+}
+
+// Scoreboard rows: only the colours in play, with names and (online) who is connected
+function renderScoreRows() {
+  const online = Net.isOnline();
+  for (const p of PLAYER_DEFS) {
+    const inGame = getPlayerIds().includes(p.id);
+    $(`#score-row-${p.id}`)
+      .toggle(inGame)
+      .toggleClass('score-offline', inGame && online && !Net.isConnected(p.id))
+      .toggleClass('score-me', inGame && online && Net.ownsSeat(p.id));
+    $(`#score-row-${p.id} .score-name`).text(playerLabel(p.id));
+  }
 }
 
 function addLog(html, kind = '') {
@@ -806,7 +841,9 @@ function renderSettings() {
 // ─── Winner overlay ───────────────────────────────────────────────────────────
 
 function showWinner(winnerId) {
-  $('#winner-title').text(`${cap(winnerId)} wins!`).attr('class', `text-${winnerId}`);
+  $('#winner-title').text(`${playerLabel(winnerId)} wins!`).attr('class', `text-${winnerId}`);
+  const canRestart = Net.canRestart();
+  $('#btn-restart-overlay').prop('disabled', !canRestart).text(canRestart ? 'Play again' : 'Waiting for the host…');
   $('#winner-overlay').addClass('show');
 }
 

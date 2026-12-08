@@ -17,6 +17,7 @@ function snapshotState() {
     lamiaRest: getLamiaRest(),
     apples:    getCollectedSnapshot(),
     tiles:     allTiles().map(t => [t, t.item]),
+    rng:       getRngState(), // a simulated catch drops an apple at a random spot
   };
 }
 
@@ -33,6 +34,7 @@ function restoreState(s) {
   setLamiaRest(s.lamiaRest);
   restoreCollected(s.apples);
   for (const [tile, item] of s.tiles) tile.item = item;
+  setRngState(s.rng);
 }
 
 // What would happen to `id` if they walked to [r, c] now?

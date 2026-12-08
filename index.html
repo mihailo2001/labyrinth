@@ -88,6 +88,65 @@
     </defs>
   </svg>
 
+  <!-- Start screen: local game, or an online room -->
+  <div id="lobby">
+    <div class="lobby-card">
+      <h2 class="lobby-title">Labyrinth</h2>
+      <p id="lobby-status"></p>
+
+      <section data-screen="home">
+        <label class="lobby-field">
+          <span class="label">Your name</span>
+          <input id="lobby-name" maxlength="16" placeholder="e.g. Ariadne" autocomplete="nickname">
+        </label>
+        <div class="lobby-choices">
+          <div class="lobby-choice">
+            <h3>On this device</h3>
+            <p>2–4 players take turns at one screen.</p>
+            <button id="lb-local" class="lb-btn">Set up a game</button>
+          </div>
+          <div class="lobby-choice">
+            <h3>Online with friends</h3>
+            <p>Open a room and send the link, or join with a code.</p>
+            <button id="lb-create" class="lb-btn">Create a room</button>
+            <div class="lobby-join">
+              <input id="lobby-code" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false">
+              <button id="lb-join" class="lb-btn lb-ghost">Join</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section data-screen="setup">
+        <div id="room-head">
+          <div>
+            <span class="label">Room code</span>
+            <div id="room-code"></div>
+          </div>
+          <button id="lb-copy" class="lb-btn lb-ghost">Copy invite link</button>
+        </div>
+        <span class="label" id="setup-title">Players</span>
+        <div id="seat-grid"></div>
+        <span class="label">Enemies</span>
+        <div id="enemy-picks"></div>
+        <p id="lobby-hint"></p>
+        <div class="lobby-actions">
+          <button id="lb-back" class="lb-btn lb-ghost">Back</button>
+          <button id="lb-start" class="lb-btn">Start game</button>
+        </div>
+      </section>
+
+      <section data-screen="message">
+        <h3 id="msg-title"></h3>
+        <p id="msg-text"></p>
+        <div class="lobby-actions">
+          <button id="lb-msg-home" class="lb-btn lb-ghost">Main menu</button>
+          <button id="lb-rejoin" class="lb-btn">Rejoin</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
   <header>
     <h1>Labyrinth</h1>
     <p class="subtitle">Gather four apples. Beware what lurks in the halls.</p>
@@ -147,7 +206,7 @@
         <div class="set-row"><span>Speed</span><button class="set-btn" id="set-speed" title="Animation speed (click during an animation to skip it)"></button></div>
       </div>
       <div id="scoreboard" class="panel">
-        <span class="label">Apples collected</span>
+        <span class="label">Apples collected <span id="room-tag" class="label-note"></span></span>
         <div class="score-row" id="score-row-red">
           <div class="score-dot bg-red"></div>
           <span class="score-name">Red</span>
@@ -176,7 +235,7 @@
       </div>
 
       <div id="enemy-panel" class="panel">
-        <span class="label">Enemies <span class="label-note setup-only">(choose before the first push)</span></span>
+        <span class="label">Enemies</span>
         <span class="enemy-rule">Caught? You drop an apple back into the maze and wake up at home. Home tiles are safe.</span>
 
         <div class="enemy-row" id="enemy-row-minotaur" title="Charges down open corridors, catching every player in its path. Its tile blocks your way.">
@@ -185,7 +244,6 @@
             <span class="enemy-name">Minotaur</span>
             <span class="enemy-desc">Charges down open corridors, catching every player in its path. Its tile blocks your way.</span>
           </div>
-          <button class="btn-enemy-toggle" id="btn-toggle-minotaur">Remove</button>
         </div>
 
         <div class="enemy-row" id="enemy-row-harpy" title="Flies over walls, 2 tiles a turn — but only wakes when you end next to her. Her tile blocks your way.">
@@ -194,7 +252,6 @@
             <span class="enemy-name">Harpy</span>
             <span class="enemy-desc">Flies over walls, 2 tiles a turn — but only wakes when you end next to her. Her tile blocks your way.</span>
           </div>
-          <button class="btn-enemy-toggle" id="btn-toggle-harpy">Remove</button>
         </div>
 
         <div class="enemy-row enemy-inactive" id="enemy-row-medusa" title="Her gaze bounces off the mirrors on L-tiles. Petrified players skip a turn. Strike her from behind.">
@@ -203,7 +260,6 @@
             <span class="enemy-name">Medusa</span>
             <span class="enemy-desc">Her gaze bounces off the mirrors on L-tiles. Petrified players skip a turn. Strike her from behind.</span>
           </div>
-          <button class="btn-enemy-toggle enemy-btn-add" id="btn-toggle-medusa">Add</button>
         </div>
 
         <div class="enemy-row enemy-inactive" id="enemy-row-lamia" title="Hunts the leader, steals an apple and hides it, then rests a round. Sleeps while nobody has apples.">
@@ -212,7 +268,6 @@
             <span class="enemy-name">Lamia</span>
             <span class="enemy-desc">Hunts the leader, steals an apple and hides it, then rests a round. Sleeps while nobody has apples.</span>
           </div>
-          <button class="btn-enemy-toggle enemy-btn-add" id="btn-toggle-lamia">Add</button>
         </div>
       </div>
 
@@ -221,6 +276,8 @@
   </div>
 
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="js/rng.js"></script>
   <script src="js/tiles.js"></script>
   <script src="js/board.js"></script>
   <script src="js/push.js"></script>
@@ -232,6 +289,8 @@
   <script src="js/preview.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/lobby.js"></script>
   <script src="js/main.js"></script>
 
 </body>
